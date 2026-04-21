@@ -1,0 +1,8 @@
+*.vpp.bak*
+*.vpp~*
+*.vpp.working
+*.vpp.working-journal
+*.lock
+.vpprefdata/
+tmp/
+.DS_Store
