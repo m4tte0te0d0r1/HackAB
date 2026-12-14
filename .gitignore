@@ -6,3 +6,14 @@
 .vpprefdata/
 tmp/
 .DS_Store
+
+target/
+data/
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+*.log
+.env

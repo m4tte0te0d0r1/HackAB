@@ -1,0 +1,31 @@
+package it.unicam.hackhub.eventi;
+
+import it.unicam.hackhub.utenti.RepositoryUtente;
+import java.time.Clock;
+import java.time.Instant;
+
+import static it.unicam.hackhub.Errore.*;
+import static it.unicam.hackhub.Errore.Tipo.*;
+
+public class HackathonService {
+    private final RepositoryHackathon eventi;
+    private final RepositoryUtente utenti;
+    private final Clock clock;
+
+    public HackathonService(RepositoryHackathon eventi, RepositoryUtente utenti, Clock clock) {
+        this.eventi = eventi;
+        this.utenti = utenti;
+        this.clock = clock;
+    }
+
+    public Hackathon.Vista crea(long organizzatore, HackathonBuilder.Dati dati) {
+        Instant ora = clock.instant();
+        var builder = new HackathonBuilder().datiEvento(dati, ora);
+        verifica(!eventi.esisteNome(dati.nome().strip()), CONFLITTO, "Nome evento occupato");
+        verifica(dati.mentori() != null && dati.mentori().stream().noneMatch(java.util.Objects::isNull),
+                DATI, "Elenco mentori non valido");
+        var evento = builder.staff(utenti.trova(organizzatore), utenti.trova(dati.giudiceId()),
+                dati.mentori().stream().map(utenti::trova).toList()).build();
+        return eventi.salva(evento).vista(ora);
+    }
+}
