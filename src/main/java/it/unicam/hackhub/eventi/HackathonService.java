@@ -3,6 +3,7 @@ package it.unicam.hackhub.eventi;
 import it.unicam.hackhub.utenti.RepositoryUtente;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 
 import static it.unicam.hackhub.Errore.*;
 import static it.unicam.hackhub.Errore.Tipo.*;
@@ -16,6 +17,11 @@ public class HackathonService {
         this.eventi = eventi;
         this.utenti = utenti;
         this.clock = clock;
+    }
+
+    public List<Hackathon.Vista> aperti() {
+        Instant ora = clock.instant();
+        return eventi.aperti(ora).stream().map(h -> h.vista(ora)).toList();
     }
 
     public Hackathon.Vista crea(long organizzatore, HackathonBuilder.Dati dati) {

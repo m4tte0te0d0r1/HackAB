@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FormazioneTest extends Scenario {
     @Test
-    void invitiRiservatiAlDestinatario() {
+    void invitiRiservatiAlLeaderEDestinatario() {
         team.crea(leader, "Ada");
         long id = inviti.invita(leader, socio).id();
         assertThrows(Errore.class, () -> inviti.invita(leader, socio));
@@ -16,9 +16,9 @@ class FormazioneTest extends Scenario {
         assertEquals(StatoInvito.ACCETTATO, inviti.rispondi(socio, id, true).stato());
         em.flush();
         em.clear();
-        assertEquals(2, team.di(socio).utenti().size());
+        assertEquals(2, team.di(socio, false).utenti().size());
         assertThrows(Errore.class, () -> team.crea(socio, "Altro"));
-        assertEquals(org, inviti.invita(socio, org).destinatarioId());
+        assertThrows(Errore.class, () -> inviti.invita(socio, org));
         assertTrue(inviti.ricevuti(socio).isEmpty());
     }
 
@@ -28,7 +28,7 @@ class FormazioneTest extends Scenario {
         long id = inviti.invita(leader, socio).id();
         inviti.rispondi(socio, id, false);
         assertThrows(Errore.class, () -> inviti.rispondi(socio, id, true));
-        assertEquals(socio, team.crea(socio, "Grace").membri().getFirst().utente().id());
+        assertEquals(RuoloTeam.LEADER, team.crea(socio, "Grace").membri().getFirst().ruolo());
     }
 
     @Test

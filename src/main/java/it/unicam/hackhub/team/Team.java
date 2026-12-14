@@ -20,11 +20,11 @@ public class Team extends Entita {
 
     Team(String nome, Utente fondatore) {
         this.nome = testo(nome, 80);
-        membri.add(new MembroTeam(this, fondatore));
+        membri.add(new MembroTeam(this, fondatore, RuoloTeam.LEADER));
     }
 
     void aggiungiMembro(Utente utente) {
-        membri.add(new MembroTeam(this, utente));
+        membri.add(new MembroTeam(this, utente, RuoloTeam.MEMBER));
     }
 
     public List<Long> utenti() {

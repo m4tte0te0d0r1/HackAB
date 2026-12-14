@@ -21,14 +21,18 @@ class Scenario {
     HackathonService eventi;
     long org, giudice, mentore, leader, socio;
     final Instant ora = Instant.parse("2030-01-01T10:00:00Z");
-    Clock clock = Clock.fixed(ora, ZoneOffset.UTC);
+    OrologioDemo clock = new OrologioDemo(ora);
+    IscrizioneService iscrizioni;
+    SottomissioniService consegne;
+    Sottomissione.Dati link = new Sottomissione.Dati("Progetto", TipoFormato.LINK, "https://example.org", null);
 
     @BeforeAll
     static void db() {
         Configuration config = new Configuration()
                 .setProperty("hibernate.connection.url", "jdbc:h2:mem:hackhub")
                 .setProperty("hibernate.hbm2ddl.auto", "create-drop");
-        for (Class<?> tipo : List.of(Utente.class, Team.class, MembroTeam.class, Invito.class, Hackathon.class))
+        for (Class<?> tipo : List.of(Utente.class, Team.class, MembroTeam.class, Invito.class, Hackathon.class, Iscrizione.class,
+                Sottomissione.class))
             config.addAnnotatedClass(tipo);
         factory = config.buildSessionFactory();
     }
@@ -38,9 +42,13 @@ class Scenario {
         em = factory.createEntityManager();
         em.getTransaction().begin();
         utenti = new RepositoryUtente(em);
-        team = new TeamService(new RepositoryTeam(em), utenti);
+        team = new TeamService(new RepositoryTeam(em), utenti, new RepositoryIscrizione(em), clock);
         inviti = new InvitoService(new RepositoryInvito(em), utenti, team);
         eventi = new HackathonService(new RepositoryHackathon(em), utenti, clock);
+        iscrizioni = new IscrizioneService(new RepositoryHackathon(em), new RepositoryIscrizione(em),
+                team, new RepositoryTeam(em), clock);
+        consegne = new SottomissioniService(new RepositoryHackathon(em), iscrizioni, team,
+                new RepositorySottomissione(em), clock);
         org = utente("org");
         giudice = utente("giudice");
         mentore = utente("mentore");

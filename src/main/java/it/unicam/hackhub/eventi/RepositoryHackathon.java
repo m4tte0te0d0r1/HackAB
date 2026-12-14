@@ -2,10 +2,17 @@ package it.unicam.hackhub.eventi;
 
 import it.unicam.hackhub.Repository;
 import jakarta.persistence.EntityManager;
+import java.time.Instant;
+import java.util.List;
 
 public class RepositoryHackathon extends Repository<Hackathon> {
     public RepositoryHackathon(EntityManager em) {
         super(em, Hackathon.class);
+    }
+
+    List<Hackathon> aperti(Instant ora) {
+        return em.createQuery("from Hackathon where scadenzaIscrizione > :ora order by dataInizio, id", Hackathon.class)
+                .setParameter("ora", ora).getResultList();
     }
 
     boolean esisteNome(String nome) {

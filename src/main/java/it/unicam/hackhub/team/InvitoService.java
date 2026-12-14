@@ -18,12 +18,12 @@ public class InvitoService {
         this.teams = teams;
     }
 
-    public Invito.Vista invita(long mittente, long destinatario) {
-        Team team = teams.di(mittente);
+    public Invito.Vista invita(long leader, long destinatario) {
+        Team team = teams.di(leader, true);
         Utente invitato = teams.libero(destinatario);
         verifica(inviti.pendenti(destinatario).stream().noneMatch(i -> i.team.equals(team)),
                 CONFLITTO, "Invito già pendente");
-        return inviti.salva(new Invito(team, utenti.trova(mittente), invitato)).vista();
+        return inviti.salva(new Invito(team, utenti.trova(leader), invitato)).vista();
     }
 
     public List<Invito.Vista> ricevuti(long utente) {
@@ -35,7 +35,7 @@ public class InvitoService {
         verifica(invito.destinatario.id() == utente, VIETATO, "Invito altrui");
         verifica(invito.stato == StatoInvito.IN_ATTESA, CONFLITTO, "Invito già gestito");
         if (accetta) {
-            invito.team.aggiungiMembro(teams.libero(utente));
+            teams.unisci(invito.team, utente);
             inviti.pendenti(utente).forEach(i -> i.stato = StatoInvito.RIFIUTATO);
         }
         invito.stato = accetta ? StatoInvito.ACCETTATO : StatoInvito.RIFIUTATO;

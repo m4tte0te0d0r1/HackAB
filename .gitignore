@@ -3,6 +3,7 @@
 *.vpp.working
 *.vpp.working-journal
 *.lock
+*.vpp.lck
 .vpprefdata/
 tmp/
 .DS_Store

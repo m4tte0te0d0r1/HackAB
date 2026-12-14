@@ -11,15 +11,18 @@ public class MembroTeam extends Entita {
     Utente utente;
     @ManyToOne(optional = false)
     Team team;
+    @Enumerated(EnumType.STRING)
+    RuoloTeam ruolo;
 
     protected MembroTeam() {}
 
-    MembroTeam(Team team, Utente utente) {
+    MembroTeam(Team team, Utente utente, RuoloTeam ruolo) {
         this.team = team;
         this.utente = utente;
+        this.ruolo = ruolo;
     }
 
-    public record Vista(Utente.Profilo utente) {}
+    public record Vista(Utente.Profilo utente, RuoloTeam ruolo) {}
 
-    Vista vista() { return new Vista(utente.profilo()); }
+    Vista vista() { return new Vista(utente.profilo(), ruolo); }
 }
