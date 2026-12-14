@@ -1,13 +1,18 @@
 package it.unicam.hackhub.utenti;
 
-import org.mindrot.jbcrypt.BCrypt;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 import static it.unicam.hackhub.Errore.*;
 import static it.unicam.hackhub.Errore.Tipo.*;
 
+@Service
+@Transactional
 public class AuthService {
+    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(11);
     private final RepositoryUtente utenti;
 
     public AuthService(RepositoryUtente utenti) { this.utenti = utenti; }
@@ -21,13 +26,13 @@ public class AuthService {
         verifica(utenti.perEmail(email).isEmpty(), CONFLITTO, "Email già registrata");
         verifica(passwordValida(dati.password()), DATI, "Password di almeno 8 caratteri e massimo 72 byte");
         var utente = new Utente(dati.nome(), dati.cognome(), nick, email,
-                BCrypt.hashpw(dati.password(), BCrypt.gensalt(11)));
+                encoder.encode(dati.password()));
         return utenti.salva(utente).profilo();
     }
 
     public Utente.Profilo login(Credenziali dati) {
         Utente u = utenti.perEmail(email(dati.email())).orElse(null);
-        verifica(u != null && passwordValida(dati.password()) && BCrypt.checkpw(dati.password(), u.passwordHash()),
+        verifica(u != null && passwordValida(dati.password()) && encoder.matches(dati.password(), u.passwordHash()),
                 ACCESSO, "Credenziali non valide");
         return u.profilo();
     }

@@ -4,6 +4,7 @@ import it.unicam.hackhub.Repository;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 
+@org.springframework.stereotype.Repository
 public class RepositoryUtente extends Repository<Utente> {
     public RepositoryUtente(EntityManager em) {
         super(em, Utente.class);

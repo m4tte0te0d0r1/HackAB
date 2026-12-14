@@ -1,5 +1,7 @@
 package it.unicam.hackhub.team;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import it.unicam.hackhub.utenti.RepositoryUtente;
 import it.unicam.hackhub.utenti.Utente;
 import java.util.List;
@@ -7,6 +9,8 @@ import java.util.List;
 import static it.unicam.hackhub.Errore.*;
 import static it.unicam.hackhub.Errore.Tipo.*;
 
+@Service
+@Transactional
 public class InvitoService {
     private final RepositoryInvito inviti;
     private final RepositoryUtente utenti;

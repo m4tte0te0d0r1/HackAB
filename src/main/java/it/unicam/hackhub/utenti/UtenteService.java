@@ -1,7 +1,11 @@
 package it.unicam.hackhub.utenti;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
+@Service
+@Transactional
 public class UtenteService {
     private final RepositoryUtente utenti;
 

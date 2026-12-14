@@ -6,6 +6,7 @@ import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 
+@org.springframework.stereotype.Repository
 public class RepositoryIscrizione extends Repository<Iscrizione> {
     public RepositoryIscrizione(EntityManager em) {
         super(em, Iscrizione.class);

@@ -1,5 +1,7 @@
 package it.unicam.hackhub.eventi;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import it.unicam.hackhub.Errore;
 import it.unicam.hackhub.team.TeamService;
 import java.time.Clock;
@@ -8,6 +10,8 @@ import java.util.List;
 import static it.unicam.hackhub.Errore.*;
 import static it.unicam.hackhub.Errore.Tipo.*;
 
+@Service
+@Transactional
 public class SottomissioniService {
     private final RepositoryHackathon eventi;
     private final IscrizioneService iscrizioni;

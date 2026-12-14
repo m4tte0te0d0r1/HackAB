@@ -4,6 +4,7 @@ import it.unicam.hackhub.Repository;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 
+@org.springframework.stereotype.Repository
 public class RepositoryInvito extends Repository<Invito> {
     public RepositoryInvito(EntityManager em) {
         super(em, Invito.class);

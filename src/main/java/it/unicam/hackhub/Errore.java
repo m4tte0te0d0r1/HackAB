@@ -1,7 +1,7 @@
 package it.unicam.hackhub;
 
 public class Errore extends RuntimeException {
-    public enum Tipo { DATI, ACCESSO, VIETATO, ASSENTE, CONFLITTO, ESTERNO }
+    public enum Tipo { DATI, ACCESSO, VIETATO, ASSENTE, CONFLITTO }
 
     public final Tipo tipo;
 
