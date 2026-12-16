@@ -2,6 +2,7 @@
 *.vpp~*
 *.vpp.working
 *.vpp.working-journal
+*.vpp.lck
 *.lock
 .vpprefdata/
 tmp/
