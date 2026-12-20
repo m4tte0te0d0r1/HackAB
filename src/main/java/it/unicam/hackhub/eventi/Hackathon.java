@@ -1,6 +1,7 @@
 package it.unicam.hackhub.eventi;
 
 import it.unicam.hackhub.Entita;
+import it.unicam.hackhub.team.Team;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -29,9 +30,20 @@ public class Hackathon extends Entita {
             uniqueConstraints = @UniqueConstraint(columnNames = {"evento_id", "utente_id"}))
     List<Ruolo> staff = new ArrayList<>();
 
+    @ManyToOne
+    private Team teamVincitore;
+
+    void proclama(Team team) {
+        verifica(teamVincitore == null, CONFLITTO, "Vincitore già proclamato");
+        teamVincitore = team;
+    }
+
+    Long vincitoreId() { return teamVincitore == null ? null : teamVincitore.id(); }
+
     protected Hackathon() {}
 
     public StatoHackathon stato(Instant ora) {
+        if (teamVincitore != null) return CONCLUSO;
         if (ora.isBefore(dataInizio)) return IN_ISCRIZIONE;
         if (ora.isBefore(dataInizioValutazione)) return IN_CORSO;
         return IN_VALUTAZIONE;
@@ -71,10 +83,10 @@ public class Hackathon extends Entita {
     public record Vista(long id, String nome, String regolamento, String luogo, Instant scadenzaIscrizione,
                         Instant dataInizio, Instant dataFine, BigDecimal premio, int dimensioneMaxTeam,
                         StatoHackathon stato, boolean iscrizioniAperte, Instant dataInizioValutazione,
-                        List<String> annunci) {}
+                        List<String> annunci, Long teamVincitoreId) {}
 
     public Vista vista(Instant ora) {
         return new Vista(id(), nome, regolamento, luogo, scadenzaIscrizione, dataInizio, dataFine,
-                premio, dimensioneMaxTeam, stato(ora), aperto(ora), dataInizioValutazione, List.copyOf(annunci));
+                premio, dimensioneMaxTeam, stato(ora), aperto(ora), dataInizioValutazione, List.copyOf(annunci), vincitoreId());
     }
 }

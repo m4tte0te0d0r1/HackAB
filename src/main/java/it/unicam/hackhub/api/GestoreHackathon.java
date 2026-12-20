@@ -42,4 +42,16 @@ class GestoreHackathon {
     void aggiungi(@Attore Long utente, @PathVariable long id, @RequestBody List<Long> mentori) {
         staff.aggiungiMentori(utente, id, mentori);
     }
+
+    @GetMapping("/{id}/classifica")
+    ProclamazioneService.Classifica classifica(@Attore Long utente, @PathVariable long id) {
+        return eventi.classifica(utente, id);
+    }
+
+    @PostMapping("/{id}/proclamazione")
+    ProclamazioneService.Classifica proclama(@Attore Long utente, @PathVariable long id,
+                                            @RequestBody ProclamazioneService.Classifica anteprima) {
+        return eventi.proclamaTeamVincitore(utente, id, anteprima);
+    }
+
 }

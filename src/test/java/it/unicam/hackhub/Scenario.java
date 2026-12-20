@@ -44,7 +44,8 @@ class Scenario {
         utenti = new RepositoryUtente(em);
         team = new TeamService(new RepositoryTeam(em), utenti, new RepositoryIscrizione(em), clock);
         inviti = new InvitoService(new RepositoryInvito(em), utenti, team);
-        eventi = new HackathonService(new RepositoryHackathon(em), utenti, clock);
+        eventi = new HackathonService(new RepositoryHackathon(em), utenti, clock,
+                new ProclamazioneService(new RepositorySottomissione(em)));
         iscrizioni = new IscrizioneService(new RepositoryHackathon(em), new RepositoryIscrizione(em),
                 team, new RepositoryTeam(em), clock);
         consegne = new SottomissioniService(new RepositoryHackathon(em), iscrizioni, team,

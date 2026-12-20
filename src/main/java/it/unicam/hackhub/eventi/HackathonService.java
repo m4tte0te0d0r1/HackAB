@@ -16,11 +16,14 @@ public class HackathonService {
     private final RepositoryHackathon eventi;
     private final RepositoryUtente utenti;
     private final Clock clock;
+    private final ProclamazioneService proclamazione;
 
-    public HackathonService(RepositoryHackathon eventi, RepositoryUtente utenti, Clock clock) {
+    public HackathonService(RepositoryHackathon eventi, RepositoryUtente utenti, Clock clock,
+                            ProclamazioneService proclamazione) {
         this.eventi = eventi;
         this.utenti = utenti;
         this.clock = clock;
+        this.proclamazione = proclamazione;
     }
 
     public List<Hackathon.Vista> aperti() {
@@ -47,4 +50,23 @@ public class HackathonService {
                 dati.mentori().stream().map(utenti::trova).toList()).build();
         return eventi.salva(evento).vista(ora);
     }
+
+    public ProclamazioneService.Classifica classifica(long utente, long evento) {
+        var h = eventi.trova(evento);
+        h.richiedi(utente, TipoStaff.ORGANIZZATORE);
+        var stato = h.stato(clock.instant());
+        verifica(stato == StatoHackathon.IN_VALUTAZIONE || stato == StatoHackathon.CONCLUSO,
+                CONFLITTO, "Classifica non ancora disponibile");
+        return proclamazione.classifica(h);
+    }
+
+    public ProclamazioneService.Classifica proclamaTeamVincitore(long utente, long evento,
+                                                                ProclamazioneService.Classifica anteprima) {
+        var h = eventi.perModifica(evento);
+        h.richiedi(utente, TipoStaff.ORGANIZZATORE);
+        verifica(h.stato(clock.instant()) == StatoHackathon.IN_VALUTAZIONE,
+                CONFLITTO, "Proclamazione consentita solo in valutazione");
+        return proclamazione.conferma(h, anteprima);
+    }
+
 }
