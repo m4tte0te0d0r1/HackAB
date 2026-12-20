@@ -1,0 +1,41 @@
+package it.unicam.hackhub.eventi;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import it.unicam.hackhub.utenti.RepositoryUtente;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+
+import static it.unicam.hackhub.Errore.*;
+import static it.unicam.hackhub.Errore.Tipo.*;
+
+@Service
+@Transactional
+public class HackathonService {
+    private final RepositoryHackathon eventi;
+    private final RepositoryUtente utenti;
+    private final Clock clock;
+
+    public HackathonService(RepositoryHackathon eventi, RepositoryUtente utenti, Clock clock) {
+        this.eventi = eventi;
+        this.utenti = utenti;
+        this.clock = clock;
+    }
+
+    public List<Hackathon.Vista> aperti() {
+        Instant ora = clock.instant();
+        return eventi.aperti(ora).stream().map(h -> h.vista(ora)).toList();
+    }
+
+    public Hackathon.Vista crea(long organizzatore, HackathonBuilder.Dati dati) {
+        Instant ora = clock.instant();
+        var builder = new HackathonBuilder().datiEvento(dati, ora);
+        verifica(!eventi.esisteNome(dati.nome().strip()), CONFLITTO, "Nome evento occupato");
+        verifica(dati.mentori() != null && dati.mentori().stream().noneMatch(java.util.Objects::isNull),
+                DATI, "Elenco mentori non valido");
+        var evento = builder.staff(utenti.trova(organizzatore), utenti.trova(dati.giudiceId()),
+                dati.mentori().stream().map(utenti::trova).toList()).build();
+        return eventi.salva(evento).vista(ora);
+    }
+}

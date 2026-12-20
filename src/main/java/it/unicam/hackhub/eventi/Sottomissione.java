@@ -1,0 +1,40 @@
+package it.unicam.hackhub.eventi;
+
+import it.unicam.hackhub.Entita;
+import jakarta.persistence.*;
+import java.time.Instant;
+
+import static it.unicam.hackhub.Errore.testo;
+
+@Entity
+public class Sottomissione extends Entita {
+    @OneToOne(optional = false)
+    Iscrizione iscrizione;
+    private String nome;
+    @Enumerated(EnumType.STRING)
+    private TipoFormato formato;
+    @Column(length = 2000)
+    private String link;
+    @Lob
+    private byte[] file;
+    private Instant dataInserimento;
+
+    protected Sottomissione() {}
+
+    Sottomissione(Iscrizione iscrizione) { this.iscrizione = iscrizione; }
+
+    public record Dati(String nome, TipoFormato formato, String link, byte[] file) {}
+    public record Vista(long id, long teamId, Instant dataInserimento, Dati dati) {}
+
+    void aggiorna(Dati dati, Instant ora) {
+        nome = testo(dati.nome(), 150);
+        formato = dati.formato();
+        link = dati.link();
+        file = dati.file();
+        dataInserimento = ora;
+    }
+
+    Vista vista() {
+        return new Vista(id(), iscrizione.team.id(), dataInserimento, new Dati(nome, formato, link, file));
+    }
+}

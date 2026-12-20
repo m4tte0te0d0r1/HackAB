@@ -1,0 +1,6 @@
+* text=auto
+*.java text eol=lf
+*.vpp binary
+*.pdf binary
+*.cmd text eol=crlf
+mvnw text eol=lf
