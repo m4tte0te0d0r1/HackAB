@@ -12,7 +12,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import java.math.BigDecimal;
-import java.time.Clock;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.dao.DataAccessResourceFailureException;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,6 +22,7 @@ import static it.unicam.hackhub.messaggi.MessaggioDispatcher.Esito.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+@ActiveProfiles("demo")
 @SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:messaggi", "spring.jpa.hibernate.ddl-auto=create-drop"})
 class MessaggiTest {
     @Autowired MessaggioService messaggi;
@@ -29,7 +32,8 @@ class MessaggiTest {
     @Autowired HackathonService eventi;
     @Autowired IscrizioneService iscrizioni;
     @Autowired TransactionTemplate transazione;
-    @Autowired Clock clock;
+    @Autowired OrologioDemo clock;
+    @MockitoSpyBean MessaggioRepository repository;
     @MockitoBean MessaggioObserver observer;
 
     long org, giudice, mentore, leader, socio, gruppo, h;
@@ -115,4 +119,56 @@ class MessaggiTest {
         verifyNoInteractions(observer);
         assertTrue(messaggi.getMessaggiRicevuti(giudice).isEmpty());
     }
+
+    @Test
+    void supportoRiservatoAlMentoreAncheSeLaMailFallisce() {
+        var dati = new MessaggioService.Supporto("  Aiuto  ", "  Testo riservato  ");
+        assertThrows(Errore.class, () -> messaggi.inviaRichiestaSupporto(leader, h, dati));
+        var altro = eventi.crea(org, new HackathonBuilder.Dati("Altro " + org, "Regole", "Camerino",
+                clock.instant().plusSeconds(60), clock.instant().plusSeconds(120), clock.instant().plusSeconds(3600),
+                BigDecimal.TEN, 3, giudice, List.of(mentore), null)).id();
+        clock.avanza(120);
+        assertEquals(gruppo, messaggi.preparaRichiestaSupporto(socio, h).teamId());
+        assertThrows(Errore.class, () -> messaggi.inviaRichiestaSupporto(leader, altro, dati));
+        assertThrows(Errore.class, () -> new MessaggioService.Supporto(" ", "Testo"));
+        assertThrows(Errore.class, () -> new MessaggioService.Supporto("Oggetto", " "));
+        assertTrue(messaggi.getRichiesteSupporto(mentore, h).isEmpty());
+        doThrow(new IllegalStateException()).when(observer).onMessaggio(any(), any());
+        var primo = messaggi.inviaRichiestaSupporto(socio, h, dati);
+        assertEquals(FALLITE, primo.notifiche());
+        assertEquals(List.of(mentore), primo.destinatari());
+        assertTrue(messaggi.getMessaggiRicevuti(mentore).isEmpty());
+        assertThrows(Errore.class, () -> messaggi.dettaglio(mentore, primo.id()));
+        assertThrows(Errore.class, () -> messaggi.richiesta(giudice, h, primo.id()));
+        assertThrows(Errore.class, () -> messaggi.richiesta(mentore, altro, primo.id()));
+        var dettaglio = messaggi.richiesta(mentore, h, primo.id());
+        assertEquals("Testo riservato", dettaglio.contenuto());
+        assertEquals("Aiuto", dettaglio.richiesta().oggetto());
+        assertEquals("APERTA", dettaglio.richiesta().stato());
+        assertEquals(gruppo, dettaglio.richiesta().teamId());
+        assertEquals(dettaglio, messaggi.richiesta(mentore, h, primo.id()));
+        clock.avanza(1);
+        var secondo = messaggi.inviaRichiestaSupporto(leader, h, dati);
+        assertEquals(List.of(secondo.id(), primo.id()), messaggi.getRichiesteSupporto(mentore, h)
+                .stream().map(MessaggioMapper.Richiesta::id).toList());
+        verify(observer, times(2)).onMessaggio(any(), any());
+        clock.avanza(3600);
+        assertThrows(Errore.class, () -> messaggi.getRichiesteSupporto(mentore, h));
+        assertThrows(Errore.class, () -> messaggi.richiesta(mentore, h, primo.id()));
+        assertThrows(Errore.class, () -> messaggi.inviaRichiestaSupporto(socio, h, dati));
+    }
+
+    @Test
+    void salvataggioFallitoRestituisceLaBozzaEAvvisaSoloOrganizzatore() {
+        clock.avanza(120);
+        var dati = new MessaggioService.Supporto("Riservato", "Problema privato");
+        doThrow(new DataAccessResourceFailureException("Errore di scrittura")).when(repository).salva(any());
+        var errore = assertThrows(MessaggioService.InvioFallito.class,
+                () -> messaggi.inviaRichiestaSupporto(leader, h, dati));
+        assertEquals(dati, errore.bozza);
+        verify(observer).onDisservizio(eq("Gara " + org), argThat(u -> u.id() == org));
+        verify(observer, never()).onMessaggio(any(), any());
+        assertTrue(messaggi.getRichiesteSupporto(mentore, h).isEmpty());
+    }
+
 }

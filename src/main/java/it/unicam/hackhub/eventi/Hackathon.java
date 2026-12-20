@@ -2,6 +2,7 @@ package it.unicam.hackhub.eventi;
 
 import it.unicam.hackhub.Entita;
 import it.unicam.hackhub.team.Team;
+import it.unicam.hackhub.utenti.Utente;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -61,6 +62,10 @@ public class Hackathon extends Entita {
 
     public void richiediStaff(long id) {
         verifica(nelloStaff(id), VIETATO, "Incarico richiesto per questo evento");
+    }
+
+    public List<Utente> incaricati(TipoStaff tipo) {
+        return staff.stream().filter(r -> r.tipo == tipo).map(r -> r.utente).toList();
     }
 
     public boolean giudice(long id) {

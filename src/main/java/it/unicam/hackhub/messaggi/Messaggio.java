@@ -1,6 +1,7 @@
 package it.unicam.hackhub.messaggi;
 
 import it.unicam.hackhub.Entita;
+import it.unicam.hackhub.team.Team;
 import it.unicam.hackhub.eventi.Hackathon;
 import it.unicam.hackhub.utenti.Utente;
 import jakarta.persistence.*;
@@ -23,6 +24,15 @@ public class Messaggio extends Entita {
     String contenuto;
     @Column(nullable = false)
     Instant dataInvio;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, columnDefinition = "varchar(40) default 'COMUNICAZIONE'")
+    CategoriaMessaggio categoriaMessaggio = CategoriaMessaggio.COMUNICAZIONE;
+    @Column(length = 150)
+    String oggetto;
+    @ManyToOne
+    Team teamRichiedente;
+    String statoRichiesta;
 
     protected Messaggio() {}
 

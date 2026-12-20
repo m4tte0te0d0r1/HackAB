@@ -17,4 +17,13 @@ public final class MessaggioMapper {
     static List<Long> toIdList(Messaggio m) {
         return m.destinatari.stream().map(Utente::id).sorted().toList();
     }
+
+    public record Richiesta(long id, long teamId, String nomeTeam, String oggetto, Instant dataInvio, String stato) {}
+    public record DettaglioSupporto(Richiesta richiesta, Utente.Profilo mittente, String contenuto) {}
+
+    static Richiesta richiesta(Messaggio m) {
+        return new Richiesta(m.id(), m.teamRichiedente.id(), m.teamRichiedente.nome(),
+                m.oggetto, m.dataInvio, m.statoRichiesta);
+    }
+
 }

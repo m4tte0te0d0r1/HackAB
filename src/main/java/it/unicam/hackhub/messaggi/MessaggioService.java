@@ -3,7 +3,14 @@ package it.unicam.hackhub.messaggi;
 import it.unicam.hackhub.Errore;
 import it.unicam.hackhub.eventi.*;
 import it.unicam.hackhub.utenti.RepositoryUtente;
+import it.unicam.hackhub.team.Team;
+import it.unicam.hackhub.team.TeamService;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionException;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import java.time.Clock;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import java.util.LinkedHashSet;
@@ -17,6 +24,8 @@ import static it.unicam.hackhub.Errore.verifica;
 
 @Service
 public class MessaggioService {
+    private final Clock clock;
+    private final TeamService teams;
     private final RepositoryHackathon eventi;
     private final RepositoryUtente utenti;
     private final IscrizioneService iscrizioni;
@@ -27,7 +36,10 @@ public class MessaggioService {
 
     public MessaggioService(RepositoryHackathon eventi, RepositoryUtente utenti, IscrizioneService iscrizioni,
                             MessaggioRepository messaggi, MessaggioFactory factory,
-                            MessaggioDispatcher dispatcher, TransactionTemplate transazione) {
+                            MessaggioDispatcher dispatcher, TransactionTemplate transazione,
+                            TeamService teams, Clock clock) {
+        this.teams = teams;
+        this.clock = clock;
         this.eventi = eventi;
         this.utenti = utenti;
         this.iscrizioni = iscrizioni;
@@ -65,6 +77,10 @@ public class MessaggioService {
             var destinatari = ids.stream().map(utenti::trova).collect(Collectors.toCollection(LinkedHashSet::new));
             return messaggi.salva(factory.createMessaggio(utenti.trova(utente), h, destinatari, dati.contenuto()));
         });
+        return notifica(salvato);
+    }
+
+    private Esito notifica(Messaggio salvato) {
         Objects.requireNonNull(salvato);
         return new Esito(salvato.id(), MessaggioMapper.toIdList(salvato), dispatcher.dispatch(salvato));
     }
@@ -92,4 +108,89 @@ public class MessaggioService {
                 .orElseThrow(() -> new Errore(ASSENTE, "Messaggio non presente nella casella"));
         return new MessaggioMapper.Dettaglio(MessaggioMapper.voce(m), m.contenuto);
     }
+
+    public record Supporto(String oggetto, String contenuto) {
+        public Supporto {
+            verifica(oggetto != null && !oggetto.isBlank(), DATI, "Inserire l'oggetto");
+            verifica(contenuto != null && !contenuto.isBlank(), DATI, "Descrivere il problema");
+            oggetto = Errore.testo(oggetto, 150);
+            contenuto = Errore.testo(contenuto, 2000);
+        }
+    }
+
+    public record Modulo(long teamId, String nomeTeam, String evento) {}
+
+    private void richiediInCorso(Hackathon h) {
+        verifica(h.stato(clock.instant()) == StatoHackathon.IN_CORSO, CONFLITTO,
+                "Supporto disponibile solo durante la gara");
+    }
+
+    private Team richiedente(Hackathon h, long utente) {
+        richiediInCorso(h);
+        return iscrizioni.teamIscritto(teams.di(utente, false).id(), h.id());
+    }
+
+    @Transactional(readOnly = true)
+    public Modulo preparaRichiestaSupporto(long utente, long evento) {
+        var h = eventi.trova(evento);
+        var team = richiedente(h, utente);
+        return new Modulo(team.id(), team.nome(), h.nome());
+    }
+
+    public static class InvioFallito extends RuntimeException {
+        public final Supporto bozza;
+
+        InvioFallito(Supporto bozza, RuntimeException causa) {
+            super("Richiesta non consegnata, riprovare", causa);
+            this.bozza = bozza;
+        }
+    }
+
+    public Esito inviaRichiestaSupporto(long utente, long evento, Supporto dati) {
+        Messaggio salvato;
+        try {
+            salvato = transazione.execute(status -> {
+                var h = eventi.perModifica(evento);
+                var team = richiedente(h, utente);
+                var richiesta = factory.richiestaSupporto(utenti.trova(utente), h, team, dati);
+                avvisaSeFallisce(h);
+                return messaggi.salva(richiesta);
+            });
+        } catch (DataAccessException | TransactionException errore) {
+            throw new InvioFallito(dati, errore);
+        }
+        return notifica(salvato);
+    }
+
+    private void avvisaSeFallisce(Hackathon h) {
+        var organizzatore = h.incaricati(TipoStaff.ORGANIZZATORE).getFirst();
+        String evento = h.nome();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int stato) {
+                if (stato == STATUS_ROLLED_BACK) dispatcher.disservizio(evento, organizzatore);
+            }
+        });
+    }
+
+    private void richiediMentore(long utente, long evento) {
+        var h = eventi.trova(evento);
+        h.richiedi(utente, TipoStaff.MENTORE);
+        richiediInCorso(h);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MessaggioMapper.Richiesta> getRichiesteSupporto(long utente, long evento) {
+        richiediMentore(utente, evento);
+        return messaggi.richieste(utente, evento, null).stream().map(MessaggioMapper::richiesta).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public MessaggioMapper.DettaglioSupporto richiesta(long utente, long evento, long id) {
+        richiediMentore(utente, evento);
+        var m = messaggi.richieste(utente, evento, id).stream().findFirst()
+                .orElseThrow(() -> new Errore(ASSENTE, "Richiesta non presente nella casella"));
+        return new MessaggioMapper.DettaglioSupporto(MessaggioMapper.richiesta(m), m.mittente.profilo(), m.contenuto);
+    }
+
 }

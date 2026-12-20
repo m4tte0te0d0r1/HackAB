@@ -22,12 +22,24 @@ class SMTPNotifier implements MessaggioObserver {
 
     @Override
     public void onMessaggio(Messaggio messaggio, Utente destinatario) {
+        boolean supporto = messaggio.categoriaMessaggio == CategoriaMessaggio.RICHIESTA_SUPPORTO;
+        String tipo = supporto ? "richiesta di supporto" : "comunicazione";
+        invia(destinatario, "Nuova " + tipo, "Hai una nuova " + tipo + " per l'evento "
+                + messaggio.hackathon.nome() + ". Accedi alla piattaforma per leggerla.");
+    }
+
+    @Override
+    public void onDisservizio(String evento, Utente organizzatore) {
+        invia(organizzatore, "Supporto non disponibile",
+                "Registrazione di una richiesta di supporto fallita per l'evento " + evento + ".");
+    }
+
+    private void invia(Utente destinatario, String oggetto, String testo) {
         var avviso = new SimpleMailMessage();
         avviso.setFrom(fromMail);
         avviso.setTo(destinatario.email());
-        avviso.setSubject("HackHub | Nuova comunicazione");
-        avviso.setText("Hai una nuova comunicazione nella casella HackHub per l'evento "
-                + messaggio.hackathon.nome() + ". Accedi alla piattaforma per leggerla.");
+        avviso.setSubject("HackHub | " + oggetto);
+        avviso.setText(testo);
         mailSender.send(avviso);
     }
 }
