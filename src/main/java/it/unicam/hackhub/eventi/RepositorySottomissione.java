@@ -2,6 +2,7 @@ package it.unicam.hackhub.eventi;
 
 import it.unicam.hackhub.Repository;
 import jakarta.persistence.EntityManager;
+import java.util.List;
 import java.util.Optional;
 
 @org.springframework.stereotype.Repository
@@ -14,4 +15,19 @@ public class RepositorySottomissione extends Repository<Sottomissione> {
         return em.createQuery("from Sottomissione where iscrizione = :i", Sottomissione.class)
                 .setParameter("i", iscrizione).getResultStream().findFirst();
     }
+
+    // La PUT sostituisce la versione precedente sulla stessa iscrizione.
+    List<Sottomissione> ammesse(Hackathon evento) {
+        return em.createQuery("""
+                select s from Sottomissione s join fetch s.iscrizione i
+                join fetch i.team left join fetch s.valutazione
+                where i.evento = :evento and i.stato = :attiva
+                    and s.dataInserimento >= :inizio and s.dataInserimento < :fine
+                order by s.dataInserimento, s.id
+                """, Sottomissione.class)
+                .setParameter("evento", evento).setParameter("attiva", StatoIscrizione.ISCRITTO)
+                .setParameter("inizio", evento.dataInizio).setParameter("fine", evento.fine())
+                .getResultList();
+    }
+
 }

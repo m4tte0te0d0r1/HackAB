@@ -32,7 +32,7 @@ class Scenario {
                 .setProperty("hibernate.connection.url", "jdbc:h2:mem:hackhub")
                 .setProperty("hibernate.hbm2ddl.auto", "create-drop");
         for (Class<?> tipo : List.of(Utente.class, Team.class, MembroTeam.class, Invito.class, Hackathon.class, Iscrizione.class,
-                Sottomissione.class))
+                Sottomissione.class, Valutazione.class))
             config.addAnnotatedClass(tipo);
         factory = config.buildSessionFactory();
     }
@@ -48,7 +48,7 @@ class Scenario {
         iscrizioni = new IscrizioneService(new RepositoryHackathon(em), new RepositoryIscrizione(em),
                 team, new RepositoryTeam(em), clock);
         consegne = new SottomissioniService(new RepositoryHackathon(em), iscrizioni, team,
-                new RepositorySottomissione(em), clock);
+                new RepositorySottomissione(em), new RepositoryValutazione(em), clock);
         org = utente("org");
         giudice = utente("giudice");
         mentore = utente("mentore");

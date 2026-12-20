@@ -34,4 +34,30 @@ class GestoreSottomissioni {
     Sottomissione.Vista propria(@Attore Long utente, @PathVariable long evento) {
         return consegne.propria(utente, evento);
     }
+
+    @GetMapping("/hackathon/{evento}/sottomissioni")
+    List<Sottomissione.Riepilogo> elenco(@Attore Long utente, @PathVariable long evento) {
+        return consegne.elenco(utente, evento);
+    }
+
+    private static final String VALUTAZIONE =
+            "/hackathon/{evento}/partecipanti/{team}/sottomissioni/{id}/valutazione";
+
+    @PostMapping(VALUTAZIONE + "/anteprima")
+    SottomissioniService.Revisione anteprima(@Attore Long utente, @PathVariable long evento,
+            @PathVariable long team, @PathVariable long id, @RequestBody Valutazione.Dati dati) {
+        return consegne.anteprima(utente, evento, team, id, dati);
+    }
+
+    @PostMapping(VALUTAZIONE)
+    SottomissioniService.Revisione valuta(@Attore Long utente, @PathVariable long evento,
+            @PathVariable long team, @PathVariable long id, @RequestBody Valutazione.Dati dati) {
+        return consegne.valutaSottomissione(utente, evento, team, id, dati);
+    }
+
+    @GetMapping("/hackathon/{evento}/sottomissioni/{id}/valutazione")
+    ValutazioneMapper.Vista miaValutazione(@Attore Long utente, @PathVariable long evento, @PathVariable long id) {
+        return consegne.miaValutazione(utente, evento, id);
+    }
+
 }

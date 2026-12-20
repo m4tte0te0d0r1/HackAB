@@ -27,6 +27,8 @@ public class Team extends Entita {
         membri.add(new MembroTeam(this, utente, RuoloTeam.MEMBER));
     }
 
+    public String nome() { return nome; }
+
     public List<Long> utenti() {
         return membri.stream().map(m -> m.utente.id()).toList();
     }

@@ -19,14 +19,29 @@ public class Sottomissione extends Entita {
     private byte[] file;
     private Instant dataInserimento;
 
+    @OneToOne(mappedBy = "sottomissione")
+    private Valutazione valutazione;
+
     protected Sottomissione() {}
 
     Sottomissione(Iscrizione iscrizione) { this.iscrizione = iscrizione; }
 
-    public record Riepilogo(long id, String nome, TipoFormato formato, Instant dataInserimento) {}
+    public record Riepilogo(long id, String nome, TipoFormato formato, Instant dataInserimento,
+                            long teamId, String nomeTeam, Boolean valutata) {}
 
-    Riepilogo riepilogo() {
-        return new Riepilogo(id(), nome, formato, dataInserimento);
+    Riepilogo riepilogo(boolean giudice) {
+        var team = iscrizione.team;
+        return new Riepilogo(id(), nome, formato, dataInserimento, team.id(), team.nome(),
+                giudice ? valutata() : null);
+    }
+
+    boolean valutata() { return valutazione != null; }
+    Valutazione valutazione() { return valutazione; }
+    Instant dataInserimento() { return dataInserimento; }
+
+    Valutazione valuta(Valutazione.Dati dati, Instant ora) {
+        valutazione = new Valutazione(this, dati, ora);
+        return valutazione;
     }
 
     public record Dati(String nome, TipoFormato formato, String link, byte[] file) {}
