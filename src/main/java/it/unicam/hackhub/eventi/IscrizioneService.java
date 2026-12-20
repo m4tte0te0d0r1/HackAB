@@ -68,6 +68,10 @@ public class IscrizioneService {
         return attiva(team, evento).team.vista();
     }
 
+    public Team teamIscritto(long team, long evento) {
+        return attiva(team, evento).team;
+    }
+
     Iscrizione attiva(long team, long evento) {
         return iscrizioni.cerca(team, evento).filter(i -> i.stato == ISCRITTO)
                 .orElseThrow(() -> new Errore(VIETATO, "Team non iscritto o squalificato"));

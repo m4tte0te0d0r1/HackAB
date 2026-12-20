@@ -26,6 +26,8 @@ public class Utente extends Entita {
         this.passwordHash = passwordHash;
     }
 
+    public String email() { return email; }
+
     String passwordHash() { return passwordHash; }
 
     public record Profilo(long id, String nome, String cognome, String nickname) {}

@@ -37,6 +37,8 @@ public class Hackathon extends Entita {
         return IN_VALUTAZIONE;
     }
 
+    public String nome() { return nome; }
+
     public boolean aperto(Instant ora) { return ora.isBefore(scadenzaIscrizione); }
     public Instant fine() { return dataFine; }
     public int capienza() { return dimensioneMaxTeam; }

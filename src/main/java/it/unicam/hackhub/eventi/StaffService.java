@@ -26,6 +26,15 @@ public class StaffService {
         this.clock = clock;
     }
 
+    public record Collega(Utente.Profilo utente, TipoStaff ruolo) {}
+
+    public List<Collega> colleghi(long utente, long evento) {
+        var h = eventi.trova(evento);
+        h.richiediStaff(utente);
+        return h.staff.stream().filter(r -> r.utente.id() != utente)
+                .map(r -> new Collega(r.utente.profilo(), r.tipo)).toList();
+    }
+
     public List<Utente.Profilo> candidati(long utente, long evento) {
         Hackathon h = eventi.trova(evento);
         h.richiedi(utente, ORGANIZZATORE);
