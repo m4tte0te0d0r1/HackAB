@@ -19,7 +19,7 @@ class GestoreAutenticazione {
         this.sessioni = sessioni;
     }
 
-    record Accesso(String token, Utente.Profilo utente) {}
+    record Accesso(String token, Utente.Profilo utente, RepositoryUtente.Ruoli ruoli) {}
 
     @PostMapping("/auth/registrazione") @ResponseStatus(CREATED)
     Utente.Profilo registra(@RequestBody AuthService.Registrazione dati) {
@@ -29,7 +29,8 @@ class GestoreAutenticazione {
     @PostMapping("/auth/login")
     Accesso login(@RequestBody AuthService.Credenziali dati) {
         var utente = auth.login(dati);
-        return new Accesso(sessioni.apri(utente.id()), utente);
+        var ruoli = utenti.ruoli(utente.id());
+        return new Accesso(sessioni.apri(utente.id()), utente, ruoli);
     }
 
     @PostMapping("/auth/logout") @ResponseStatus(NO_CONTENT)

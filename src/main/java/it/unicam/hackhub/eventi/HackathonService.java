@@ -28,6 +28,15 @@ public class HackathonService {
         return eventi.aperti(ora).stream().map(h -> h.vista(ora)).toList();
     }
 
+    public List<Hackathon.Vista> getEventiByStato(StatoHackathon stato) {
+        Instant ora = clock.instant();
+        return eventi.catalogo().stream().filter(h -> h.stato(ora) == stato).map(h -> h.vista(ora)).toList();
+    }
+
+    public Hackathon.Vista dettaglio(long id) {
+        return eventi.trova(id).vista(clock.instant());
+    }
+
     public Hackathon.Vista crea(long organizzatore, HackathonBuilder.Dati dati) {
         Instant ora = clock.instant();
         var builder = new HackathonBuilder().datiEvento(dati, ora);

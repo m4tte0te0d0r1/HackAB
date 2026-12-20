@@ -14,6 +14,17 @@ class GestoreSottomissioni {
     @GetMapping("/sottomissioni/formati")
     List<TipoFormato> formati() { return consegne.formati(); }
 
+    @GetMapping("/hackathon/{evento}/partecipanti/{team}/sottomissioni")
+    List<Sottomissione.Riepilogo> elenco(@Attore Long utente, @PathVariable long evento, @PathVariable long team) {
+        return consegne.getSottomissioniTeam(utente, evento, team);
+    }
+
+    @GetMapping("/hackathon/{evento}/partecipanti/{team}/sottomissioni/{id}")
+    SottomissioniService.Dettaglio dettaglio(@Attore Long utente, @PathVariable long evento,
+                                            @PathVariable long team, @PathVariable long id) {
+        return consegne.dettaglio(utente, evento, team, id);
+    }
+
     @PutMapping("/hackathon/{evento}/sottomissione")
     Sottomissione.Vista invia(@Attore Long utente, @PathVariable long evento, @RequestBody Sottomissione.Dati dati) {
         return consegne.invia(utente, evento, dati);

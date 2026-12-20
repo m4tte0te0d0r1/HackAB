@@ -16,6 +16,10 @@ public class RepositoryHackathon extends Repository<Hackathon> {
                 .setParameter("ora", ora).getResultList();
     }
 
+    List<Hackathon> catalogo() {
+        return em.createQuery("from Hackathon order by dataInizio, id", Hackathon.class).getResultList();
+    }
+
     boolean esisteNome(String nome) {
         return em.createQuery("select count(h) from Hackathon h where lower(h.nome) = lower(:nome)", Long.class)
                 .setParameter("nome", nome).getSingleResult() > 0;

@@ -19,8 +19,13 @@ class GestoreHackathon {
     }
 
     @GetMapping
-    List<Hackathon.Vista> aperti() {
-        return eventi.aperti();
+    List<Hackathon.Vista> catalogo(@RequestParam(required = false) StatoHackathon stato) {
+        return stato == null ? eventi.aperti() : eventi.getEventiByStato(stato);
+    }
+
+    @GetMapping("/{id}")
+    Hackathon.Vista dettaglio(@PathVariable long id) {
+        return eventi.dettaglio(id);
     }
 
     @PostMapping @ResponseStatus(CREATED)

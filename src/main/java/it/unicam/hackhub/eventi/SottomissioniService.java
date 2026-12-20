@@ -47,6 +47,24 @@ public class SottomissioniService {
         return s.vista();
     }
 
+    public List<Sottomissione.Riepilogo> getSottomissioniTeam(long utente, long evento, long team) {
+        eventi.trova(evento).richiediStaff(utente);
+        var iscrizione = iscrizioni.attiva(team, evento);
+        return consegne.per(iscrizione).stream().map(Sottomissione::riepilogo).toList();
+    }
+
+    public record Dettaglio(Sottomissione.Vista consegna, boolean revisioneDisponibile) {}
+
+    public Dettaglio dettaglio(long utente, long evento, long team, long id) {
+        var h = eventi.trova(evento);
+        h.richiediStaff(utente);
+        var iscrizione = iscrizioni.attiva(team, evento);
+        var consegna = consegne.per(iscrizione).filter(s -> s.id() == id)
+                .orElseThrow(() -> new Errore(ASSENTE, "Consegna non presente per questo team"));
+        boolean revisione = h.giudice(utente) && h.stato(clock.instant()) == StatoHackathon.IN_VALUTAZIONE;
+        return new Dettaglio(consegna.vista(), revisione);
+    }
+
     public Sottomissione.Vista propria(long utente, long evento) {
         var i = iscrizioni.attiva(teams.di(utente, false).id(), evento);
         return consegne.per(i).orElseThrow(() -> new Errore(ASSENTE, "Nessuna consegna")).vista();

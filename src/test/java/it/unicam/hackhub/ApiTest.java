@@ -22,7 +22,7 @@ class ApiTest {
 
     @Test
     void autenticazioneERevoca() throws Exception {
-        api.perform(get("/api/hackathon")).andExpect(status().isUnauthorized());
+        api.perform(get("/api/hackathon")).andExpect(status().isOk());
         api.perform(get("/api/utenti")).andExpect(status().isUnauthorized());
         api.perform(post("/api/auth/registrazione").contentType(MediaType.APPLICATION_JSON).content("""
                 {"nome":"Ada","cognome":"Rossi","nickname":"ada","email":"ada@example.org","password":"demo-password"}
@@ -30,6 +30,8 @@ class ApiTest {
         var login = api.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("""
                 {"email":"ada@example.org","password":"demo-password"}
                 """)).andExpect(status().isOk()).andReturn().getResponse();
+        org.junit.jupiter.api.Assertions.assertTrue(json.readTree(login.getContentAsString())
+                .at("/ruoli/staff").isArray());
         String bearer = "Bearer " + json.readTree(login.getContentAsString()).get("token").asText();
         api.perform(get("/api/hackathon").header("Authorization", bearer)).andExpect(status().isOk());
         api.perform(get("/api/demo/orologio").header("Authorization", bearer)).andExpect(status().isNotFound());

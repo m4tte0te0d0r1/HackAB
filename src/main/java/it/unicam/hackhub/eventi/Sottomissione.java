@@ -23,6 +23,12 @@ public class Sottomissione extends Entita {
 
     Sottomissione(Iscrizione iscrizione) { this.iscrizione = iscrizione; }
 
+    public record Riepilogo(long id, String nome, TipoFormato formato, Instant dataInserimento) {}
+
+    Riepilogo riepilogo() {
+        return new Riepilogo(id(), nome, formato, dataInserimento);
+    }
+
     public record Dati(String nome, TipoFormato formato, String link, byte[] file) {}
     public record Vista(long id, long teamId, Instant dataInserimento, Dati dati) {}
 

@@ -5,6 +5,7 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unicam.hackhub.Errore;
 import it.unicam.hackhub.team.*;
 import java.time.Clock;
+import java.util.List;
 
 import static it.unicam.hackhub.Errore.*;
 import static it.unicam.hackhub.Errore.Tipo.*;
@@ -54,6 +55,17 @@ public class IscrizioneService {
         i.stato = DISISCRITTO;
         i.dataDisiscrizione = clock.instant();
         return i.vista();
+    }
+
+    public List<Team.Vista> getTeamIscritti(long utente, long evento) {
+        var h = eventi.trova(evento);
+        h.richiediStaff(utente);
+        return iscrizioni.partecipanti(h).stream().map(i -> i.team.vista()).toList();
+    }
+
+    public Team.Vista partecipante(long utente, long evento, long team) {
+        eventi.trova(evento).richiediStaff(utente);
+        return attiva(team, evento).team.vista();
     }
 
     Iscrizione attiva(long team, long evento) {

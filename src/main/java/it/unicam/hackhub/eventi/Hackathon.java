@@ -45,6 +45,14 @@ public class Hackathon extends Entita {
         return dataInizio.isBefore(altro.dataFine) && altro.dataInizio.isBefore(dataFine);
     }
 
+    public void richiediStaff(long id) {
+        verifica(nelloStaff(id), VIETATO, "Incarico richiesto per questo evento");
+    }
+
+    public boolean giudice(long id) {
+        return staff.stream().anyMatch(r -> r.utente.id() == id && r.tipo == TipoStaff.GIUDICE);
+    }
+
     public boolean nelloStaff(long id) {
         return staff.stream().anyMatch(r -> r.utente.id() == id);
     }
@@ -54,12 +62,17 @@ public class Hackathon extends Entita {
                 VIETATO, "Ruolo richiesto per questo evento: " + tipo);
     }
 
+    @ElementCollection
+    @Column(length = 2000)
+    private List<String> annunci = new ArrayList<>();
+
     public record Vista(long id, String nome, String regolamento, String luogo, Instant scadenzaIscrizione,
                         Instant dataInizio, Instant dataFine, BigDecimal premio, int dimensioneMaxTeam,
-                        StatoHackathon stato, boolean iscrizioniAperte, Instant dataInizioValutazione) {}
+                        StatoHackathon stato, boolean iscrizioniAperte, Instant dataInizioValutazione,
+                        List<String> annunci) {}
 
     public Vista vista(Instant ora) {
         return new Vista(id(), nome, regolamento, luogo, scadenzaIscrizione, dataInizio, dataFine,
-                premio, dimensioneMaxTeam, stato(ora), aperto(ora), dataInizioValutazione);
+                premio, dimensioneMaxTeam, stato(ora), aperto(ora), dataInizioValutazione, List.copyOf(annunci));
     }
 }
