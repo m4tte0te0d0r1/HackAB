@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "HackHub | IT1 e IT2",
-    "description": "Avvia il profilo demo ed esegui la collection in ordine. Il runner crea account univoci e salva ID, date e token nella collection. Le risposte 4xx previste verificano i vincoli.",
+    "name": "HackHub | IT1, IT2 e IT3",
+    "description": "Avvia il profilo demo ed esegui le cartelle in ordine. Il runner crea account e identificativi univoci e verifica anche i rifiuti previsti. Nessuna email reale viene inviata.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -15,7 +15,7 @@
       "name": "01 · Registrazione e accesso",
       "item": [
         {
-          "name": "Accesso richiesto per le iscrizioni",
+          "name": "Visitatore | Catalogo aperto",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/hackathon",
@@ -36,7 +36,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data).to.be.an(\"array\"); });",
+                  "}"
                 ]
               }
             }
@@ -511,6 +515,76 @@
                   "    const data = pm.response.json();",
                   "    pm.collectionVariables.set(\"token_riserva\", data.token);",
                   "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.token).to.be.a(\"string\"); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login | Formato email errato",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"errato\",\"password\":\"password-test\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login | Credenziali errate",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"leader-{{run}}@example.org\",\"password\":\"password-test\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code === 401) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.errore).to.equal(\"Credenziali non valide\"); });",
                   "}"
                 ]
               }
@@ -1021,6 +1095,34 @@
           ]
         },
         {
+          "name": "Escludi ritiri dai partecipanti",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data).to.be.empty; });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Iscrivi di nuovo",
           "request": {
             "method": "PUT",
@@ -1332,6 +1434,704 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "05 · Catalogo e consultazione dello staff",
+      "item": [
+        {
+          "name": "Accesso | Ruolo di giudice per evento",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"giudice-{{run}}@example.org\",\n  \"password\": \"SoloDemo-{{run}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set(\"token_giudice\", data.token);",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.ruoli.staff).to.deep.include({eventoId:Number(pm.collectionVariables.get(\"evento\")),ruolo:\"GIUDICE\"}); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Catalogo pubblico per stato",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon?stato=IN_CORSO",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.map(h => h.id)).to.include(Number(pm.collectionVariables.get(\"evento\"))); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Scheda pubblica senza dati riservati",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.stato).to.equal(\"IN_CORSO\"); pm.expect(data.annunci).to.be.an(\"array\"); [\"staff\",\"sottomissioni\",\"email\",\"messaggi\"].forEach(k => pm.expect(data).not.to.have.property(k)); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Catalogo | Stato inesistente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon?stato=ALTRO",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Visitatore escluso dai partecipanti",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Partecipante senza incarico",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_leader}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Elenco team attivi",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data).to.have.lengthOf(1); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Apri il team e identifica il leader",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mentore}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.membri.find(m => m.ruolo===\"LEADER\").utente.id).to.equal(Number(pm.collectionVariables.get(\"id_leader\"))); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Riepiloghi senza contenuto",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizzatore}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data[0].nome).to.equal(\"HackHub\"); pm.expect(data[0]).not.to.have.property(\"dati\"); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dettaglio riservato allo staff",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{consegna}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_leader}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dettaglio del giudice durante la gara",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{consegna}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.revisioneDisponibile).to.be.false; pm.expect(data.consegna.dati.link).to.include(\"/v2\"); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ID consegna estraneo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/99999999",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 · Comunicazioni personali e di evento",
+      "item": [
+        {
+          "name": "Casella vuota",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/messaggi",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_leader}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data).to.be.empty; });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Colleghi senza mittente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/colleghi",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mentore}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.map(c=>c.utente.id)).not.to.include(Number(pm.collectionVariables.get(\"id_mentore\"))); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Solo l’organizzatore può scrivere ai team",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/messaggi/team",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mentore}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"destinatari\":[{{squadra}}],\"contenuto\":\"Avviso\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rifiuta testo vuoto",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/messaggi/team",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizzatore}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"destinatari\":[{{squadra}}],\"contenuto\":\"  \"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comunica al team una volta sola",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/messaggi/team",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizzatore}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"destinatari\":[{{squadra}},{{squadra}}],\"contenuto\":\"Avviso riservato\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set(\"messaggioTeam\", data.id);",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.destinatari).to.have.lengthOf(2); pm.expect(data.notifiche).to.equal(\"DISATTIVATE\"); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Il socio vede solo il riepilogo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/messaggi",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_socio}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data).to.have.lengthOf(1); pm.expect(data[0]).not.to.have.property(\"contenuto\"); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Il leader legge lo stesso messaggio",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/messaggi/{{messaggioTeam}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_leader}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.contenuto).to.equal(\"Avviso riservato\"); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Il giudice non è destinatario",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/messaggi/{{messaggioTeam}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rifiuta destinatari esterni allo staff",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/messaggi/staff",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mentore}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"destinatari\":[{{id_giudice}},{{id_socio}}],\"contenuto\":\"Riunione\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comunicazione interna senza duplicati",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/messaggi/staff",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mentore}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"destinatari\":[{{id_mentore}},{{id_giudice}},{{id_giudice}}],\"contenuto\":\"Riunione\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set(\"messaggioStaff\", data.id);",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.destinatari).to.eql([Number(pm.collectionVariables.get(\"id_giudice\"))]); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Il collega legge la comunicazione",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/messaggi/{{messaggioStaff}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.contenuto).to.equal(\"Riunione\"); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "La casella privata non è un annuncio",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.annunci).to.be.empty; });",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Raggiungi la scadenza",
@@ -1358,6 +2158,62 @@
           ]
         },
         {
+          "name": "Verifica il punto di estensione del giudice",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{consegna}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.revisioneDisponibile).to.be.true; });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Il mentore consulta senza revisione",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{consegna}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mentore}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.revisioneDisponibile).to.be.false; });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Consegne chiuse",
           "request": {
             "method": "PUT",
@@ -1374,7 +2230,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"HackHub\",\n  \"formato\": \"LINK\",\n  \"link\": \"https://example.org/hackhub\"\n}",
+              "raw": "{\"nome\":\"Fuori tempo\",\"formato\":\"LINK\",\"link\":\"https://example.org\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1422,7 +2278,7 @@
           "name": "Sessione revocata",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/utenti",
+            "url": "{{baseUrl}}/messaggi",
             "header": [
               {
                 "key": "Authorization",

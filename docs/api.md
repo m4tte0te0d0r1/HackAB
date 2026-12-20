@@ -1,13 +1,13 @@
-# API disponibili fino a IT2
+# API disponibili fino a IT3
 
 Base locale `http://127.0.0.1:8080/api`. I percorsi nella tabella sono relativi alla base. La [collection Postman](../postman/HackHub.postman_collection.json) contiene esempi eseguibili.
 
-Usa JSON e date ISO 8601 con offset, ad esempio `2030-05-10T09:00:00Z`. Dopo la registrazione e il login invia `Authorization: Bearer <token>`. Il token identifica l'utente e dura otto ore reali, salvo logout o riavvio del server. I ruoli dipendono dal team e dallo specifico hackathon.
+Usa JSON e date ISO 8601 con offset, ad esempio `2030-05-10T09:00:00Z`. Il catalogo e la scheda evento sono pubblici. Per le funzioni riservate, dopo la registrazione e il login invia `Authorization: Bearer <token>`. Il token identifica l'utente e dura otto ore reali, salvo logout o riavvio del server. I ruoli dipendono dal team e dallo specifico hackathon.
 
 | Metodo e percorso | Operazione |
 | --- | --- |
 | `POST /auth/registrazione` | Registra nome, cognome, nickname, email e password. |
-| `POST /auth/login` | Restituisce token e profilo a partire da email e password. |
+| `POST /auth/login` | Restituisce token, profilo, ruolo nel team e incarichi per evento. I ruoli della risposta sono quelli al momento del login. Ogni richiesta verifica i permessi correnti. |
 | `POST /auth/logout` | Revoca il token corrente. |
 | `GET /utenti` | Elenca gli utenti per formare lo staff. Aggiungi `?liberi=true` per gli inviti a utenti senza team. |
 | `POST /team` | Crea un team con il nome indicato. Il fondatore è il leader. |
@@ -16,7 +16,8 @@ Usa JSON e date ISO 8601 con offset, ad esempio `2030-05-10T09:00:00Z`. Dopo la 
 | `GET /inviti` | Restituisce gli inviti ricevuti in attesa. |
 | `PUT /inviti/{id}?accetta=true` | Il destinatario accetta. Con `false` rifiuta. |
 | `POST /hackathon` | Crea l'evento con un giudice e almeno un mentore. L'autore diventa organizzatore. |
-| `GET /hackathon` | Restituisce gli eventi aperti per la sequenza di iscrizione. |
+| `GET /hackathon` | Catalogo pubblico. Di default restituisce gli eventi con iscrizioni aperte. Con `?stato=IN_CORSO` filtra sullo stato richiesto. |
+| `GET /hackathon/{id}` | Dettaglio pubblico con regolamento, premio, limite membri e annunci pubblici. |
 | `GET /hackathon/{id}/candidati-mentori` | L'organizzatore consulta i candidati disponibili. |
 | `POST /hackathon/{id}/mentori` | L'organizzatore aggiunge mentori con un array di ID. |
 | `PUT /hackathon/{id}/iscrizione` | Il leader iscrive la squadra entro la scadenza, rispettando capienza e incompatibilità tra date. |
@@ -25,7 +26,40 @@ Usa JSON e date ISO 8601 con offset, ad esempio `2030-05-10T09:00:00Z`. Dopo la 
 | `PUT /hackathon/{id}/sottomissione` | Un membro del team iscritto invia o sostituisce la consegna durante la gara. |
 | `GET /hackathon/{id}/sottomissione` | Restituisce la consegna corrente del proprio team. |
 
-Esempio di consegna tramite link
+### Consultazione dello staff e messaggi
+
+Il catalogo accetta `IN_ISCRIZIONE`, `IN_CORSO`, `IN_VALUTAZIONE` e `CONCLUSO`. Il filtro esplicito considera lo stato. L'elenco iniziale considera anche la scadenza, quindi un evento in attesa di inizio può essere in `IN_ISCRIZIONE` con `iscrizioniAperte=false`.
+
+| Metodo e percorso | Operazione |
+| --- | --- |
+| `GET /hackathon/{id}/partecipanti` | Lo staff dell'evento vede i team con iscrizione attiva. |
+| `GET /hackathon/{id}/partecipanti/{team}` | Mostra membri e ruoli, incluso il leader. |
+| `GET /hackathon/{id}/partecipanti/{team}/sottomissioni` | Riepiloghi con nome, formato e data. In assenza di consegne restituisce una lista vuota. |
+| `GET /hackathon/{id}/partecipanti/{team}/sottomissioni/{consegna}` | Contenuto della consegna. Il flag `revisioneDisponibile` segnala al giudice la fase di valutazione. |
+| `GET /hackathon/{id}/colleghi` | Membri dello staff dell'evento eccetto il chiamante. |
+| `POST /hackathon/{id}/messaggi/team` | L'organizzatore seleziona ID di team iscritti. I destinatari sono i membri di quei team al momento dell'invio. |
+| `POST /hackathon/{id}/messaggi/staff` | Un membro dello staff seleziona ID utente di colleghi dello stesso evento. Il mittente è escluso. |
+| `GET /messaggi` | Casella del chiamante ordinata per data e ID decrescenti. Restituisce solo i riepiloghi. |
+| `GET /messaggi/{id}` | Testo e riepilogo. Un ID assente o destinato ad altri restituisce `404`. |
+
+Entrambi gli invii utilizzano lo stesso formato. Gli ID in questo esempio sono indicativi.
+
+```json
+{
+  "destinatari": [2, 5],
+  "contenuto": "Il punto di ritrovo è l'aula 3."
+}
+```
+
+La selezione deve essere valida per intero. Duplicati e mittente nello staff vengono rimossi. È necessario almeno un destinatario e un testo da 1 a 2000 caratteri dopo la rimozione degli spazi esterni. La risposta `201` contiene l'ID del messaggio, gli ID utente raggiunti in casella e l'esito delle notifiche. Non ripetere il POST per un avviso fallito, perché il messaggio è già salvato.
+
+### Notifiche SMTP facoltative
+
+In assenza di configurazione o in demo l'esito è `DISATTIVATE`. Per un server SMTP compatibile, fuori dalla demo, configura `HACKHUB_SMTP_ATTIVO=true`, `HACKHUB_SMTP_MITTENTE`, `SPRING_MAIL_HOST` e `SPRING_MAIL_PORT`. Usa le proprietà Spring Mail di autenticazione e TLS richieste dal server, con credenziali esterne al repository.
+
+Ogni email è indirizzata a una sola persona e segnala l'evento senza riportare il testo privato. Gli esiti `INVIATE`, `PARZIALI` e `FALLITE` descrivono le chiamate al servizio SMTP. Non garantiscono la lettura delle email. In caso di errore il sistema registra il problema e continua con i destinatari successivi senza reinvii automatici.
+
+### Esempio di consegna tramite link
 
 ```json
 {
