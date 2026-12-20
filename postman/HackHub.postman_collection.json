@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "HackHub | IT1, IT2 e IT3",
+    "name": "HackHub | IT1, IT2, IT3 e IT4",
     "description": "Avvia il profilo demo ed esegui le cartelle in ordine. Il runner crea account e identificativi univoci e verifica anche i rifiuti previsti. Nessuna email reale viene inviata.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -2132,7 +2132,308 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "07 · Supporto durante la gara",
+      "item": [
+        {
+          "name": "Apri il modulo come membro",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/supporto/modulo",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_socio}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Apri il modulo come membro\", () => {",
+                  "        pm.expect(data.teamId).to.eql(Number(pm.variables.get(\"squadra\")));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
+        {
+          "name": "Casella del mentore vuota",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/supporto",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mentore}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Casella del mentore vuota\", () => {",
+                  "        pm.expect(data).to.eql([]);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Descrizione mancante",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/supporto",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_leader}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oggetto\": \"Ambiente\",\n  \"contenuto\": \" \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invia a entrambi i mentori",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/supporto",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_socio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oggetto\": \"Ambiente\",\n  \"contenuto\": \"Come avviamo la demo?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Invia a entrambi i mentori\", () => {",
+                  "        pm.expect(data.destinatari).to.have.members([Number(pm.variables.get(\"id_mentore\")), Number(pm.variables.get(\"id_riserva\"))]);",
+                  "        pm.expect(data.notifiche).to.eql(\"DISATTIVATE\");",
+                  "        pm.collectionVariables.set(\"richiesta\", data.id);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lista senza testo privato",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/supporto",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mentore}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Lista senza testo privato\", () => {",
+                  "        pm.expect(data).to.have.lengthOf(1);",
+                  "        pm.expect(data[0].oggetto).to.eql(\"Ambiente\");",
+                  "        pm.expect(data[0].stato).to.eql(\"APERTA\");",
+                  "        pm.expect(data[0]).not.to.have.property(\"contenuto\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Il secondo mentore legge la richiesta",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/supporto/{{richiesta}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_riserva}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Il secondo mentore legge la richiesta\", () => {",
+                  "        pm.expect(data.contenuto).to.eql(\"Come avviamo la demo?\");",
+                  "        pm.expect(data.richiesta.stato).to.eql(\"APERTA\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Il giudice non accede al supporto",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/supporto/{{richiesta}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Le richieste non sono comunicazioni ordinarie",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/messaggi/{{richiesta}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mentore}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Valutazione anticipata vietata",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{consegna}}/valutazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voto\": 6,\n  \"commento\": \"Troppo presto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 · Revisione e accesso al giudizio",
+      "item": [
         {
           "name": "Raggiungi la scadenza",
           "request": {
@@ -2237,6 +2538,686 @@
                 }
               }
             }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supporto chiuso",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/supporto",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mentore}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consegne ancora da valutare",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/sottomissioni",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Consegne ancora da valutare\", () => {",
+                  "        pm.expect(data[0].valutata).to.be.false;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Classifica sospesa in attesa del voto",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/classifica",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizzatore}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Il mentore non valuta",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{consegna}}/valutazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mentore}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voto\": 9,\n  \"commento\": \"Soluzione completa e testata\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Voto decimale non valido",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{consegna}}/valutazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voto\": 8.5,\n  \"commento\": \"Buono\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Commento obbligatorio",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{consegna}}/valutazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voto\": 8,\n  \"commento\": \"  \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verifica il giudizio senza salvarlo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{consegna}}/valutazione/anteprima",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voto\": 9,\n  \"commento\": \"Soluzione completa e testata\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Verifica il giudizio senza salvarlo\", () => {",
+                  "        pm.expect(data.anteprima.voto).to.eql(9);",
+                  "        pm.expect(data.registrata).to.be.false;",
+                  "        pm.expect(data.daValutare).to.eql(1);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Il team non vede la bozza",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/sottomissioni/{{consegna}}/valutazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_leader}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "if (pm.response.code === 404) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Il team non vede la bozza\", () => {",
+                  "        pm.expect(data.errore).to.include(\"ancora\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conferma la valutazione",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{consegna}}/valutazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voto\": 9,\n  \"commento\": \"Soluzione completa e testata\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Conferma la valutazione\", () => {",
+                  "        pm.expect(data.registrata).to.be.true;",
+                  "        pm.expect(data.daValutare).to.eql(0);",
+                  "        pm.expect(data.valutazione.voto).to.eql(9);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Una seconda conferma conserva il giudizio iniziale",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{consegna}}/valutazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voto\": 3,\n  \"commento\": \"Altro\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Una seconda conferma conserva il giudizio iniziale\", () => {",
+                  "        pm.expect(data.registrata).to.be.false;",
+                  "        pm.expect(data.valutazione.voto).to.eql(9);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dettaglio in sola lettura per il giudice",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{consegna}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Dettaglio in sola lettura per il giudice\", () => {",
+                  "        pm.expect(data.revisioneDisponibile).to.be.false;",
+                  "        pm.expect(data.valutazione.voto).to.eql(9);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Il mentore non vede il voto",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{consegna}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mentore}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Il mentore non vede il voto\", () => {",
+                  "        pm.expect(data.valutazione).to.be.null;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Il membro consulta il giudizio",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/sottomissioni/{{consegna}}/valutazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_socio}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Il membro consulta il giudizio\", () => {",
+                  "        pm.expect(data.voto).to.eql(9);",
+                  "        pm.expect(data.commento).to.eql(\"Soluzione completa e testata\");",
+                  "        pm.expect(data.dataValutazione).to.be.a(\"string\");",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 · Proclamazione e chiusura",
+      "item": [
+        {
+          "name": "Classifica riservata all’organizzatore",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/classifica",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Controlla la classifica prima di confermare",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/classifica",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizzatore}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Controlla la classifica prima di confermare\", () => {",
+                  "        pm.expect(data.posizioni[0].teamId).to.eql(Number(pm.variables.get(\"squadra\")));",
+                  "        pm.expect(data.posizioni[0].punteggio).to.eql(9);",
+                  "        pm.expect(data.teamVincitoreId).to.be.null;",
+                  "        pm.collectionVariables.set(\"anteprimaClassifica\", JSON.stringify(data));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anteprima incompleta respinta",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/proclamazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizzatore}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"posizioni\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conferma la classifica verificata",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/proclamazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizzatore}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{anteprimaClassifica}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Conferma la classifica verificata\", () => {",
+                  "        pm.expect(data.teamVincitoreId).to.eql(Number(pm.variables.get(\"squadra\")));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Risultato definitivo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizzatore}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Risultato definitivo\", () => {",
+                  "        pm.expect(data.stato).to.eql(\"CONCLUSO\");",
+                  "        pm.expect(data.teamVincitoreId).to.eql(Number(pm.variables.get(\"squadra\")));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nessuna seconda proclamazione",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/proclamazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizzatore}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{anteprimaClassifica}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accesso al giudizio terminato",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/sottomissioni/{{consegna}}/valutazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_leader}}"
+              }
+            ]
           },
           "event": [
             {
