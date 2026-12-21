@@ -56,4 +56,15 @@ class ConsultazioneTest extends Scenario {
         assertEquals(TipoStaff.GIUDICE, utenti.ruoli(giudice).staff().getFirst().ruolo());
         assertEquals(RuoloTeam.LEADER, utenti.ruoli(leader).team().ruolo());
     }
+
+    @Test
+    void istanteDemoStabileDopoLaRiletturaDelleScadenze() {
+        var orologio = new OrologioDemo(ora.plusNanos(999_999_900));
+        var inizio = orologio.instant().plusSeconds(120);
+        orologio.avanza(120);
+        assertEquals(ora.plusMillis(120999), inizio);
+        assertEquals(inizio, orologio.instant());
+        assertEquals(inizio, inizio.truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+    }
+
 }
