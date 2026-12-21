@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "HackHub | IT1, IT2, IT3 e IT4",
-    "description": "Avvia il profilo demo ed esegui le cartelle in ordine. Il runner crea account e identificativi univoci e verifica anche i rifiuti previsti. Nessuna email reale viene inviata.",
+    "name": "HackHub 0.1 | IT1–IT4",
+    "description": "Avvia la demo ed esegui le nove cartelle in ordine. Sette account, due team e una gara. Ada sostituisce la consegna. A parità di voto e istante, il progressivo decide il vincitore. Sono inclusi i rifiuti previsti. Nessuna email reale.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -590,6 +590,82 @@
               }
             }
           ]
+        },
+        {
+          "name": "Registra Grace",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/registrazione",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"grace\",\n  \"cognome\": \"Demo\",\n  \"nickname\": \"grace-{{run}}\",\n  \"email\": \"grace-{{run}}@example.org\",\n  \"password\": \"SoloDemo-{{run}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set(\"id_grace\", data.id);",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data).not.to.have.property(\"passwordHash\"); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Grace",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"grace-{{run}}@example.org\",\n  \"password\": \"SoloDemo-{{run}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set(\"token_grace\", data.token);",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.token).to.be.a(\"string\"); });",
+                  "}"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -883,6 +959,48 @@
                   "if (pm.response.code === 200) {",
                   "    const data = pm.response.json();",
                   "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.membri).to.have.lengthOf(2); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crea il team Grace",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/team",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_grace}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Grace {{run}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set(\"teamGrace\", data.id);",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.membri[0].ruolo).to.equal(\"LEADER\"); });",
                   "}"
                 ]
               }
@@ -1206,6 +1324,30 @@
               }
             }
           ]
+        },
+        {
+          "name": "Iscrivi il team Grace",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/iscrizione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_grace}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1299,6 +1441,8 @@
                   "if (pm.response.code === 200) {",
                   "    const data = pm.response.json();",
                   "    pm.collectionVariables.set(\"consegna\", data.id);",
+                  "    pm.collectionVariables.set(\"superata\", data.id);",
+                  "    pm.collectionVariables.set(\"progressivo\", data.ordineAcquisizione);",
                   "}"
                 ]
               }
@@ -1340,6 +1484,54 @@
                   "if (pm.response.code === 200) {",
                   "    const data = pm.response.json();",
                   "    pm.test(\"Contenuto atteso\", () => { pm.expect(data.dati.formato).to.equal(\"ZIP\"); });",
+                  "    pm.test(\"Nuova versione\", () => {",
+                  "        pm.expect(data.ordineAcquisizione).to.be.above(Number(pm.variables.get(\"progressivo\")));",
+                  "        pm.expect(data.id).not.to.eql(Number(pm.variables.get(\"consegna\")));",
+                  "    });",
+                  "    pm.collectionVariables.set(\"consegna\", data.id);",
+                  "    pm.collectionVariables.set(\"progressivo\", data.ordineAcquisizione);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Grace consegna prima della versione definitiva di Ada",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/sottomissione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_grace}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"HackHub\",\n  \"formato\": \"LINK\",\n  \"link\": \"https://example.org/grace\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set(\"consegnaGrace\", data.id);",
+                  "    pm.collectionVariables.set(\"ordineGrace\", data.ordineAcquisizione);",
                   "}"
                 ]
               }
@@ -1380,7 +1572,12 @@
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
                   "    const data = pm.response.json();",
-                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(String(data.id)).to.equal(String(pm.collectionVariables.get(\"consegna\"))); });",
+                  "    pm.test(\"Nuova versione\", () => {",
+                  "        pm.expect(data.ordineAcquisizione).to.be.above(Number(pm.variables.get(\"progressivo\")));",
+                  "        pm.expect(data.id).not.to.eql(Number(pm.variables.get(\"consegna\")));",
+                  "    });",
+                  "    pm.collectionVariables.set(\"consegna\", data.id);",
+                  "    pm.collectionVariables.set(\"progressivo\", data.ordineAcquisizione);",
                   "}"
                 ]
               }
@@ -1607,7 +1804,7 @@
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
                   "    const data = pm.response.json();",
-                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data).to.have.lengthOf(1); });",
+                  "    pm.test(\"Contenuto atteso\", () => { pm.expect(data).to.have.lengthOf(2); });",
                   "}"
                 ]
               }
@@ -1727,6 +1924,30 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/99999999",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "La versione sostituita non è più visibile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{superata}}",
             "header": [
               {
                 "key": "Authorization",
@@ -2777,7 +2998,7 @@
                   "    pm.test(\"Verifica il giudizio senza salvarlo\", () => {",
                   "        pm.expect(data.anteprima.voto).to.eql(9);",
                   "        pm.expect(data.registrata).to.be.false;",
-                  "        pm.expect(data.daValutare).to.eql(1);",
+                  "        pm.expect(data.daValutare).to.eql(2);",
                   "    });",
                   "}"
                 ]
@@ -2816,6 +3037,43 @@
           ]
         },
         {
+          "name": "Il giudice non può valutare una versione superata",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{squadra}}/sottomissioni/{{superata}}/valutazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voto\": 9,\n  \"commento\": \"Soluzione completa e testata\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Conferma la valutazione",
           "request": {
             "method": "POST",
@@ -2833,6 +3091,51 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"voto\": 9,\n  \"commento\": \"Soluzione completa e testata\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Conferma la valutazione\", () => {",
+                  "        pm.expect(data.registrata).to.be.true;",
+                  "        pm.expect(data.daValutare).to.eql(1);",
+                  "        pm.expect(data.valutazione.voto).to.eql(9);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Valuta Grace con lo stesso voto",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/partecipanti/{{teamGrace}}/sottomissioni/{{consegnaGrace}}/valutazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_giudice}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"voto\": 9,\n  \"commento\": \"Ottimo progetto\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2996,6 +3299,30 @@
               }
             }
           ]
+        },
+        {
+          "name": "Grace non può leggere il giudizio di Ada",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/sottomissioni/{{consegna}}/valutazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_grace}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -3048,11 +3375,23 @@
                   "if (pm.response.code === 200) {",
                   "    const data = pm.response.json();",
                   "    pm.test(\"Controlla la classifica prima di confermare\", () => {",
-                  "        pm.expect(data.posizioni[0].teamId).to.eql(Number(pm.variables.get(\"squadra\")));",
+                  "        pm.expect(data.posizioni[0].teamId).to.eql(Number(pm.variables.get(\"teamGrace\")));",
                   "        pm.expect(data.posizioni[0].punteggio).to.eql(9);",
                   "        pm.expect(data.teamVincitoreId).to.be.null;",
                   "        pm.collectionVariables.set(\"anteprimaClassifica\", JSON.stringify(data));",
                   "    });",
+                  "    pm.test(\"Stesso voto e istante, vince la prima versione ancora valida\", () => {",
+                  "        const [grace, ada] = data.posizioni;",
+                  "        pm.expect(data.posizioni).to.have.lengthOf(2);",
+                  "        pm.expect(ada.teamId).to.eql(Number(pm.variables.get(\"squadra\")));",
+                  "        pm.expect(grace.punteggio).to.eql(ada.punteggio);",
+                  "        pm.expect(grace.dataInvio).to.eql(ada.dataInvio);",
+                  "        pm.expect(grace.ordineAcquisizione).to.eql(Number(pm.variables.get(\"ordineGrace\")));",
+                  "        pm.expect(ada.ordineAcquisizione).to.eql(Number(pm.variables.get(\"progressivo\")));",
+                  "        pm.expect(grace.ordineAcquisizione).to.be.below(ada.ordineAcquisizione);",
+                  "    });",
+                  "    data.posizioni[0].ordineAcquisizione = data.posizioni[1].ordineAcquisizione;",
+                  "    pm.collectionVariables.set(\"alterata\", JSON.stringify(data));",
                   "}"
                 ]
               }
@@ -3077,6 +3416,43 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"posizioni\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Progressivo alterato respinto",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/hackathon/{{evento}}/proclamazione",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizzatore}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{alterata}}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3131,7 +3507,7 @@
                   "if (pm.response.code === 200) {",
                   "    const data = pm.response.json();",
                   "    pm.test(\"Conferma la classifica verificata\", () => {",
-                  "        pm.expect(data.teamVincitoreId).to.eql(Number(pm.variables.get(\"squadra\")));",
+                  "        pm.expect(data.teamVincitoreId).to.eql(Number(pm.variables.get(\"teamGrace\")));",
                   "    });",
                   "}"
                 ]
@@ -3162,7 +3538,7 @@
                   "    const data = pm.response.json();",
                   "    pm.test(\"Risultato definitivo\", () => {",
                   "        pm.expect(data.stato).to.eql(\"CONCLUSO\");",
-                  "        pm.expect(data.teamVincitoreId).to.eql(Number(pm.variables.get(\"squadra\")));",
+                  "        pm.expect(data.teamVincitoreId).to.eql(Number(pm.variables.get(\"teamGrace\")));",
                   "    });",
                   "}"
                 ]
