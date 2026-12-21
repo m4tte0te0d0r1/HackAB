@@ -24,14 +24,24 @@ public class Sottomissione extends Entita {
 
     protected Sottomissione() {}
 
-    Sottomissione(Iscrizione iscrizione) { this.iscrizione = iscrizione; }
+    Sottomissione(Iscrizione iscrizione, Dati dati, Instant ora) {
+        this.iscrizione = iscrizione;
+        nome = testo(dati.nome(), 150);
+        formato = dati.formato();
+        link = dati.link();
+        file = dati.file();
+        dataInserimento = ora;
+    }
+
+    // Ogni versione accettata è una nuova riga. L'IDENTITY ordina anche invii nello stesso istante.
+    Long ordineAcquisizione() { return id(); }
 
     public record Riepilogo(long id, String nome, TipoFormato formato, Instant dataInserimento,
-                            long teamId, String nomeTeam, Boolean valutata) {}
+                            long ordineAcquisizione, long teamId, String nomeTeam, Boolean valutata) {}
 
     Riepilogo riepilogo(boolean giudice) {
         var team = iscrizione.team;
-        return new Riepilogo(id(), nome, formato, dataInserimento, team.id(), team.nome(),
+        return new Riepilogo(id(), nome, formato, dataInserimento, ordineAcquisizione(), team.id(), team.nome(),
                 giudice ? valutata() : null);
     }
 
@@ -45,17 +55,9 @@ public class Sottomissione extends Entita {
     }
 
     public record Dati(String nome, TipoFormato formato, String link, byte[] file) {}
-    public record Vista(long id, long teamId, Instant dataInserimento, Dati dati) {}
-
-    void aggiorna(Dati dati, Instant ora) {
-        nome = testo(dati.nome(), 150);
-        formato = dati.formato();
-        link = dati.link();
-        file = dati.file();
-        dataInserimento = ora;
-    }
+    public record Vista(long id, long teamId, Instant dataInserimento, long ordineAcquisizione, Dati dati) {}
 
     Vista vista() {
-        return new Vista(id(), iscrizione.team.id(), dataInserimento, new Dati(nome, formato, link, file));
+        return new Vista(id(), iscrizione.team.id(), dataInserimento, ordineAcquisizione(), new Dati(nome, formato, link, file));
     }
 }

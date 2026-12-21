@@ -45,7 +45,13 @@ class PartecipazioneTest extends Scenario {
         clock.avanza(120);
         var prima = consegne.invia(leader, h, link);
         var pdf = new Sottomissione.Dati("Relazione", TipoFormato.PDF, null, "%PDF-1.7".getBytes());
-        assertEquals(prima.id(), consegne.invia(leader, h, pdf).id());
+        var ultima = consegne.invia(leader, h, pdf);
+        assertNotEquals(prima.id(), ultima.id());
+        assertTrue(ultima.ordineAcquisizione() > prima.ordineAcquisizione());
+        assertEquals(ultima.dataInserimento(), prima.dataInserimento());
+        assertThrows(Errore.class, () -> consegne.invia(leader, h,
+                new Sottomissione.Dati(" ", TipoFormato.PDF, null, pdf.file())));
+        assertEquals(ultima.id(), consegne.propria(leader, h).id());
         em.flush();
         em.clear();
         assertArrayEquals(pdf.file(), consegne.propria(leader, h).dati().file());
@@ -85,4 +91,29 @@ class PartecipazioneTest extends Scenario {
         assertThrows(Errore.class, () -> new LinkValidator().validate(
                 new Sottomissione.Dati("test", TipoFormato.LINK, "file:///test", null)));
     }
+
+    @Test
+    void invitoNonCambiaLaRosaDuranteLaValutazione() {
+        team.crea(leader, "Ada");
+        long h = evento("Sfida", 3);
+        iscrizioni.iscrivi(leader, h);
+        long invito = inviti.invita(leader, socio).id();
+        clock.avanza(3600);
+        assertThrows(Errore.class, () -> inviti.rispondi(socio, invito, true));
+        assertEquals(invito, inviti.ricevuti(socio).getFirst().id());
+        assertEquals(1, team.mio(leader).membri().size());
+    }
+
+    @Test
+    void unIncaricoNelloStaffImpedisceIngressoEIscrizione() {
+        team.crea(leader, "Ada");
+        long h = evento("Sfida", 3);
+        long invito = inviti.invita(leader, mentore).id();
+        iscrizioni.iscrivi(leader, h);
+        assertThrows(Errore.class, () -> inviti.rispondi(mentore, invito, true));
+        iscrizioni.disiscrivi(leader, h);
+        inviti.rispondi(mentore, invito, true);
+        assertThrows(Errore.class, () -> iscrizioni.iscrivi(leader, h));
+    }
+
 }

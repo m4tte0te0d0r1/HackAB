@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import it.unicam.hackhub.Errore;
 import it.unicam.hackhub.eventi.RepositoryIscrizione;
+import it.unicam.hackhub.eventi.StatoHackathon;
 import it.unicam.hackhub.utenti.RepositoryUtente;
 import it.unicam.hackhub.utenti.Utente;
 import java.time.Clock;
@@ -36,10 +37,11 @@ public class TeamService {
     void unisci(Team gruppo, long utente) {
         team.perModifica(gruppo.id());
         Utente nuovo = libero(utente);
+        var ora = clock.instant();
         for (var i : iscrizioni.attive(gruppo)) {
             var h = i.evento();
-            if (!clock.instant().isBefore(h.fine())) continue;
-            verifica(h.aperto(clock.instant()) && gruppo.utenti().size() < h.capienza() && !h.nelloStaff(utente),
+            if (h.stato(ora) == StatoHackathon.CONCLUSO) continue;
+            verifica(h.aperto(ora) && gruppo.utenti().size() < h.capienza() && !h.nelloStaff(utente),
                     CONFLITTO, "Ingresso incompatibile con un evento del team");
         }
         gruppo.aggiungiMembro(nuovo);

@@ -16,7 +16,15 @@ public class RepositorySottomissione extends Repository<Sottomissione> {
                 .setParameter("i", iscrizione).getResultStream().findFirst();
     }
 
-    // La PUT sostituisce la versione precedente sulla stessa iscrizione.
+    Sottomissione sostituisci(Sottomissione nuova) {
+        per(nuova.iscrizione).ifPresent(precedente -> {
+            em.remove(precedente);
+            // Libera il vincolo univoco sull'iscrizione nella stessa transazione dell'inserimento.
+            em.flush();
+        });
+        return salva(nuova);
+    }
+
     List<Sottomissione> ammesse(Hackathon evento) {
         return em.createQuery("""
                 select s from Sottomissione s join fetch s.iscrizione i

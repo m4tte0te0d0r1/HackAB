@@ -4,6 +4,7 @@ import it.unicam.hackhub.eventi.ProclamazioneService.Classifica;
 import it.unicam.hackhub.eventi.Valutazione;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import it.unicam.hackhub.eventi.ProclamazioneService.Posizione;
 import java.util.List;
 
 import static it.unicam.hackhub.eventi.StatoHackathon.*;
@@ -57,16 +58,29 @@ class ProclamazioneTest extends Scenario {
     }
 
     @Test
-    void stessoVotoEIstanteSospendonoIlPrimoPosto() {
-        long prima = consegne.invia(leader, gara, link).id();
-        long seconda = consegne.invia(socio, gara, link).id();
+    void stessoVotoEIstanteVinceIlProgressivoMinoreDelleVersioniCorrenti() {
+        var superata = consegne.invia(leader, gara, link);
+        var prima = consegne.invia(socio, gara, link);
+        var seconda = consegne.invia(leader, gara, link);
         clock.avanza(3480);
-        consegne.valutaSottomissione(giudice, gara, a, prima, dieci);
-        consegne.valutaSottomissione(giudice, gara, b, seconda, dieci);
-        assertThrows(Errore.class, () -> eventi.classifica(org, gara));
-        assertThrows(Errore.class, () -> eventi.proclamaTeamVincitore(org, gara, new Classifica(List.of(), null)));
+        em.flush();
+        em.clear();
+        assertThrows(Errore.class, () -> consegne.valutaSottomissione(giudice, gara, a, superata.id(), dieci));
+        assertThrows(Errore.class, () -> consegne.dettaglio(giudice, gara, a, superata.id()));
+        consegne.valutaSottomissione(giudice, gara, a, seconda.id(), dieci);
+        consegne.valutaSottomissione(giudice, gara, b, prima.id(), dieci);
+        var anteprima = eventi.classifica(org, gara);
+        var p = anteprima.posizioni().getFirst();
+        assertEquals(2, anteprima.posizioni().size());
+        assertEquals(b, p.teamId());
+        assertEquals(prima.ordineAcquisizione(), p.ordineAcquisizione());
+        assertTrue(p.ordineAcquisizione() < seconda.ordineAcquisizione());
+        var falsa = new Posizione(b, p.nomeTeam(), 10, p.dataInvio(), superata.ordineAcquisizione());
+        var alterata = new Classifica(List.of(falsa, anteprima.posizioni().getLast()), null);
+        assertThrows(Errore.class, () -> eventi.proclamaTeamVincitore(org, gara, alterata));
         assertEquals(IN_VALUTAZIONE, eventi.dettaglio(gara).stato());
-        assertNull(eventi.dettaglio(gara).teamVincitoreId());
+        assertEquals(b, eventi.proclamaTeamVincitore(org, gara, anteprima).teamVincitoreId());
+        assertNull(consegne.dettaglio(giudice, gara, a, seconda.id()).valutazione());
     }
 
     @Test

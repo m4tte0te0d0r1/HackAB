@@ -43,10 +43,7 @@ public class SottomissioniService {
         var i = iscrizioni.attiva(teams.di(utente, false).id(), evento);
         validatori.stream().filter(v -> v.supports(dati.formato())).findFirst()
                 .orElseThrow(() -> new Errore(DATI, "Formato richiesto")).validate(dati);
-        var s = consegne.per(i).orElseGet(() -> new Sottomissione(i));
-        s.aggiorna(dati, ora);
-        if (s.id() == null) consegne.salva(s);
-        return s.vista();
+        return consegne.sostituisci(new Sottomissione(i, dati, ora)).vista();
     }
 
     public List<Sottomissione.Riepilogo> elenco(long utente, long evento) {
@@ -70,10 +67,9 @@ public class SottomissioniService {
         var h = eventi.trova(evento);
         h.richiediStaff(utente);
         var s = seleziona(h, team, id);
-        boolean giudice = h.giudice(utente);
-        boolean revisione = giudice && h.stato(clock.instant()) == StatoHackathon.IN_VALUTAZIONE && !s.valutata();
-        return new Dettaglio(s.vista(), revisione,
-                giudice && s.valutata() ? ValutazioneMapper.vista(s.valutazione()) : null);
+        boolean revisione = h.giudice(utente) && h.stato(clock.instant()) == StatoHackathon.IN_VALUTAZIONE;
+        return new Dettaglio(s.vista(), revisione && !s.valutata(),
+                revisione && s.valutata() ? ValutazioneMapper.vista(s.valutazione()) : null);
     }
 
     private Sottomissione seleziona(Hackathon h, long team, long id) {
