@@ -23,7 +23,7 @@ Usa JSON e date ISO 8601 con offset, ad esempio `2030-05-10T09:00:00Z`. Il catal
 | `PUT /hackathon/{id}/iscrizione` | Il leader iscrive la squadra entro la scadenza, rispettando capienza e incompatibilità tra date. |
 | `DELETE /hackathon/{id}/iscrizione` | Il leader ritira l'iscrizione entro la scadenza. |
 | `GET /sottomissioni/formati` | Elenca i formati gestiti dai validatori. |
-| `PUT /hackathon/{id}/sottomissione` | Un membro del team iscritto invia o sostituisce la consegna durante la gara. |
+| `PUT /hackathon/{id}/sottomissione` | Un membro del team iscritto invia o sostituisce la consegna durante la gara. Ogni versione ha un nuovo `id` e un nuovo `ordineAcquisizione` assegnati dal server. Conserva l'ultimo ID per le letture successive. |
 | `GET /hackathon/{id}/sottomissione` | Restituisce la consegna corrente del proprio team. |
 
 ### Consultazione dello staff e messaggi
@@ -35,7 +35,7 @@ Il catalogo accetta `IN_ISCRIZIONE`, `IN_CORSO`, `IN_VALUTAZIONE` e `CONCLUSO`. 
 | `GET /hackathon/{id}/partecipanti` | Lo staff dell'evento vede i team con iscrizione attiva. |
 | `GET /hackathon/{id}/partecipanti/{team}` | Mostra membri e ruoli, incluso il leader. |
 | `GET /hackathon/{id}/partecipanti/{team}/sottomissioni` | Riepiloghi con nome, formato e data. In assenza di consegne restituisce una lista vuota. |
-| `GET /hackathon/{id}/partecipanti/{team}/sottomissioni/{consegna}` | Contenuto della consegna. Il flag `revisioneDisponibile` è attivo per il giudice assegnato durante la valutazione finché manca il giudizio. Il dettaglio mostra al giudice l'eventuale voto già registrato. |
+| `GET /hackathon/{id}/partecipanti/{team}/sottomissioni/{consegna}` | Contenuto della consegna. Il flag `revisioneDisponibile` è attivo per il giudice assegnato durante la valutazione finché manca il giudizio. Durante la valutazione il dettaglio mostra al giudice l'eventuale voto già registrato. Un ID sostituito restituisce `404`. |
 | `GET /hackathon/{id}/colleghi` | Membri dello staff dell'evento eccetto il chiamante. |
 | `POST /hackathon/{id}/messaggi/team` | L'organizzatore seleziona ID di team iscritti. I destinatari sono i membri di quei team al momento dell'invio. |
 | `POST /hackathon/{id}/messaggi/staff` | Un membro dello staff seleziona ID utente di colleghi dello stesso evento. Il mittente è escluso. |
@@ -81,10 +81,10 @@ La revisione e l'accesso del team al voto richiedono `IN_VALUTAZIONE`. Il voto �
 
 | Metodo e percorso | Operazione |
 | --- | --- |
-| `GET /classifica` | L'organizzatore riceve le `posizioni` ordinate per voto decrescente e istante di consegna crescente. `teamVincitoreId` resta nullo fino alla conferma. |
+| `GET /classifica` | L'organizzatore riceve le `posizioni` ordinate per `punteggio` decrescente, `dataInvio` crescente e `ordineAcquisizione` crescente. `teamVincitoreId` resta nullo fino alla conferma. |
 | `POST /proclamazione` | Invia come corpo l'intera risposta della GET. Il server ricalcola la classifica, verifica la corrispondenza e registra il vincitore. |
 
-Nessuna consegna ammessa, giudizi mancanti o primo posto a pari voto e istante producono `409`. Se l'anteprima è cambiata, richiedila di nuovo. La conferma conclude l'evento. La scheda pubblica riporta `teamVincitoreId`, la classifica resta consultabile dall'organizzatore e una nuova proclamazione viene respinta.
+Nessuna consegna ammessa, giudizi mancanti o progressivi incoerenti producono `409`. A parità di voto e istante vince il team con il progressivo minore. Il server scarta le versioni sostituite. Se l'anteprima è cambiata, richiedila di nuovo. La conferma conclude l'evento. La scheda pubblica riporta `teamVincitoreId`, la classifica resta consultabile dall'organizzatore e una nuova proclamazione viene respinta.
 
 ### Notifiche SMTP facoltative
 
